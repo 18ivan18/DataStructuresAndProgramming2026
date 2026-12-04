@@ -5,7 +5,10 @@ import { week04Quiz } from '../data/quizzes/week04';
 import { week05Quiz } from '../data/quizzes/week05';
 import { week06Quiz } from '../data/quizzes/week06';
 import { week07Quiz } from '../data/quizzes/week07';
+import { week09Quiz } from '../data/quizzes/week09';
+import { avlFrom, heightOfAvl, levelTokens } from './avl';
 import { type ArrayStackState, type StackOp, applyOp, emptyStack, runOps } from './arrayStack';
+import { loopTrace, parseCells } from './iter';
 import { type DoublyOp, runDoublyOp } from './doubly';
 import { type ListOp, type ListState, emptyList, listValues, runOp } from './linked';
 import { type RingState, dequeue, emptyRing, enqueue, ringItems } from './queue';
@@ -117,6 +120,7 @@ describe.each([
   ['week 5', week05Quiz],
   ['week 6', week06Quiz],
   ['week 7', week07Quiz],
+  ['week 9', week09Quiz],
 ])('the %s quiz', (_name, quiz) => {
   it('gives every task a known skill and at least one part', () => {
     const ids = new Set(quiz.skills.map((s) => s.id));
@@ -531,5 +535,33 @@ describe('the week 7 answers agree with the trees they are about', () => {
     for (let h = 1; shortest === 0; h++) if (2 ** h - 1 >= n) shortest = h;
     expect(numIn(week07Quiz, 'cost-height', 0)).toBe(shortest);
     expect(numIn(week07Quiz, 'cost-height', 1)).toBe(n);
+  });
+});
+
+describe('the week 9 numbers match the traces', () => {
+  it('about the checks of a loop over four elements', () => {
+    const values = parseCells('11 22 33 44');
+    const steps = [...loopTrace(values, 'iterator')];
+    const checks = steps.filter((step) => step.line === 1 && (step.kind === 'keep' || step.kind === 'ok'));
+    expect(numIn(week09Quiz, 'loops-knows', 1)).toBe(checks.length);
+    expect(checks.length).toBe(values.length + 1);
+  });
+
+  it('about the distances in a vector of seven', () => {
+    const values = parseCells('1 2 3 4 5 6 7');
+    expect(numIn(week09Quiz, 'random-arith', 0)).toBe(values.length);
+    expect(numIn(week09Quiz, 'random-arith', 1)).toBe(values.length - 2);
+  });
+
+  it('about the height of an AVL tree built from seven ascending keys', () => {
+    const model = avlFrom([1, 2, 3, 4, 5, 6, 7]);
+    expect(numIn(week09Quiz, 'avl-insert', 0)).toBe(heightOfAvl(model));
+    expect(levelTokens(model)[0]).toBe('4');
+  });
+
+  it('about the balance factor of the root after 1, 2, 3', () => {
+    const model = avlFrom([1, 2, 3]);
+    expect(String(numIn(week09Quiz, 'avl-delete', 1))).toBe(levelTokens(model, true)[0]);
+    expect(levelTokens(model)).toEqual(['2', '1', '3']);
   });
 });

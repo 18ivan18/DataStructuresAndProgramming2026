@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import Week09Deck from '../../components/Week09Deck';
+import { WEEKS, quizHref, weekHref } from '../../data/weeks';
+
+const week = WEEKS.find((w) => w.n === 9)!;
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+---
+
+<Base
+  title={`Слайдове: ${week.title}`}
+  description="Презентация към упражнението за седмица 9: итераторът като интерфейс, трите цикъла, range-based for разгънат, петте вида итератори, невалидирането и балансирането на AVL дърво."
+  bare
+>
+  <Week09Deck notes={weekHref(week, base)} quiz={quizHref(week, base)} client:load />
+</Base>

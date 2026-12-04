@@ -148,7 +148,21 @@ namespace w8s8 {
 namespace w8s9 {
 #include "../../week08/solutions/9.cpp"
 }
+#include <cstdlib>
+namespace w9s1 {
+#include "../../week09/solutions/1.cpp"
+}
+namespace w9s3 {
+#include "../../week09/solutions/3.cpp"
+}
+namespace w9s4 {
+#include "../../week09/solutions/4.cpp"
+}
+namespace w9s5 {
+#include "../../week09/solutions/5.cpp"
+}
 #undef main
+#include "../../week09/implementation/Vector/Vector.h"
 #include <sstream>
 
 static std::string quote(const std::string &s) { return "\"" + s + "\""; }
@@ -826,5 +840,344 @@ int main()
         }
     }
     std::cout << "]";
+
+    // ---------- week 9 ----------
+    // The Vector of implementation/Vector: the three loops print the same thing, and the
+    // random access operators move one index. Both are what the iterator widgets draw.
+    std::cout << ",\n\"week9vector\": [";
+    {
+        auto printVec = [](const std::vector<int> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += (i ? "," : "") + std::to_string(v[i]); return s + "]"; };
+        std::vector<std::vector<int>> cases = {{11, 22, 33, 44}, {7}, {}, {1, 2, 3, 4, 5, 6}, {5, 4, 3}};
+        for (size_t t = 0; t < cases.size(); t++)
+        {
+            Vector<int> v(cases[t]);
+            std::vector<int> byIndex, byIterator, byRange;
+            for (int i = 0; i < v.size(); i++) byIndex.push_back(v[i]);
+            for (Vector<int>::Iterator it = v.begin(); it != v.end(); ++it) byIterator.push_back(*it);
+            for (const int &x : v) byRange.push_back(x);
+            std::cout << (t ? "," : "") << "{\"values\": " << printVec(cases[t])
+                      << ", \"byIndex\": " << printVec(byIndex)
+                      << ", \"byIterator\": " << printVec(byIterator)
+                      << ", \"byRange\": " << printVec(byRange)
+                      << ", \"distance\": " << (v.end() - v.begin()) << "}";
+        }
+    }
+    std::cout << "]";
+
+    std::cout << ",\n\"week9ops\": [";
+    {
+        unsigned seed = 61;
+        auto rnd = [&](int m) { seed = seed * 1103515245u + 12345u; return (int)((seed >> 16) % m); };
+        auto printVec = [](const std::vector<int> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += (i ? "," : "") + std::to_string(v[i]); return s + "]"; };
+        auto printStrings = [](const std::vector<std::string> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += std::string(i ? "," : "") + "\"" + v[i] + "\""; return s + "]"; };
+        for (int t = 0; t < 30; t++)
+        {
+            int n = 2 + rnd(6);
+            std::vector<int> values;
+            for (int i = 0; i < n; i++) values.push_back(1 + rnd(50));
+            Vector<int> v(values);
+            Vector<int>::Iterator it = v.begin();
+            int at = 0;
+            std::vector<std::string> ops, returned;
+            std::vector<int> after;
+            while ((int)ops.size() < 9)
+            {
+                int pick = rnd(10);
+                if (pick == 0 && at < n)
+                {
+                    ++it;
+                    at++;
+                    ops.push_back("++it");
+                    returned.push_back("");
+                }
+                else if (pick == 1 && at < n)
+                {
+                    Vector<int>::Iterator old = it++;
+                    ops.push_back("it++");
+                    returned.push_back(std::to_string(old - v.begin()));
+                    at++;
+                }
+                else if (pick == 2 && at > 0)
+                {
+                    --it;
+                    at--;
+                    ops.push_back("--it");
+                    returned.push_back("");
+                }
+                else if (pick == 3 && at > 0)
+                {
+                    Vector<int>::Iterator old = it--;
+                    ops.push_back("it--");
+                    returned.push_back(std::to_string(old - v.begin()));
+                    at--;
+                }
+                else if (pick == 4 && at + 2 <= n)
+                {
+                    it += 2;
+                    at += 2;
+                    ops.push_back("it+=2");
+                    returned.push_back("");
+                }
+                else if (pick == 5 && at - 1 >= 0)
+                {
+                    it -= 1;
+                    at -= 1;
+                    ops.push_back("it-=1");
+                    returned.push_back("");
+                }
+                else if (pick == 6 && at < n)
+                {
+                    ops.push_back("*it");
+                    returned.push_back(std::to_string(*it));
+                }
+                else if (pick == 7 && at + 1 < n)
+                {
+                    ops.push_back("it[1]");
+                    returned.push_back(std::to_string(it[1]));
+                }
+                else if (pick == 8)
+                {
+                    ops.push_back("it-begin");
+                    returned.push_back(std::to_string(it - v.begin()));
+                }
+                else
+                {
+                    ops.push_back("it==end");
+                    returned.push_back(it == v.end() ? "true" : "false");
+                }
+                after.push_back(at);
+            }
+            std::cout << (t ? "," : "") << "{\"values\": " << printVec(values)
+                      << ", \"ops\": " << printStrings(ops)
+                      << ", \"at\": " << printVec(after)
+                      << ", \"returned\": " << printStrings(returned)
+                      << ", \"distance\": " << (v.end() - v.begin()) << "}";
+        }
+    }
+    std::cout << "]";
+
+    // Task 1: the mirrored tree, recursively and with the queue.
+    std::cout << ",\n\"week9invert\": [";
+    {
+        const int NUL = -1000;
+        unsigned seed = 60;
+        auto rnd = [&](int m) { seed = seed * 1103515245u + 12345u; return (int)((seed >> 16) % m); };
+        auto printTokens = [&](const std::vector<int> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += std::string(i ? "," : "") + (v[i] == NUL ? "null" : std::to_string(v[i])); return s + "]"; };
+        auto printVec = [](const std::vector<int> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += (i ? "," : "") + std::to_string(v[i]); return s + "]"; };
+        auto printStrings = [](const std::vector<std::string> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += std::string(i ? "," : "") + "\"" + v[i] + "\""; return s + "]"; };
+        auto build = [&](const std::vector<int> &a) {
+            w9s1::TreeNode *root = a.empty() || a[0] == NUL ? nullptr : new w9s1::TreeNode(a[0]);
+            std::queue<w9s1::TreeNode *> q;
+            if (root) q.push(root);
+            size_t at = 1;
+            while (!q.empty() && at < a.size())
+            {
+                w9s1::TreeNode *p = q.front();
+                q.pop();
+                if (at < a.size()) { int x = a[at++]; if (x != NUL) { p->left = new w9s1::TreeNode(x); q.push(p->left); } }
+                if (at < a.size()) { int x = a[at++]; if (x != NUL) { p->right = new w9s1::TreeNode(x); q.push(p->right); } }
+            }
+            return root;
+        };
+        auto levelOf = [](w9s1::TreeNode *root) {
+            std::vector<std::string> out;
+            if (!root) return out;
+            std::queue<w9s1::TreeNode *> q;
+            q.push(root);
+            while (!q.empty())
+            {
+                w9s1::TreeNode *x = q.front();
+                q.pop();
+                if (!x) { out.push_back("null"); continue; }
+                out.push_back(std::to_string(x->val));
+                q.push(x->left);
+                q.push(x->right);
+            }
+            while (!out.empty() && out.back() == "null") out.pop_back();
+            return out;
+        };
+        std::vector<std::vector<int>> cases = {
+            {4, 2, 7, 1, 3, 6, 9}, {2, 1, 3}, {}, {1}, {1, 2}, {1, NUL, 2}, {1, 2, 3, NUL, 5},
+        };
+        while (cases.size() < 40)
+        {
+            std::vector<int> a;
+            int n = 1 + rnd(12);
+            for (int i = 0; i < n; i++) a.push_back(i == 0 || rnd(4) ? 1 + rnd(20) : NUL);
+            cases.push_back(a);
+        }
+        for (size_t t = 0; t < cases.size(); t++)
+        {
+            w9s1::TreeNode *rec = w9s1::invertTree(build(cases[t]));
+            w9s1::TreeNode *iter = w9s1::invertTreeIterative(build(cases[t]));
+            std::cout << (t ? "," : "") << "{\"tokens\": " << printTokens(cases[t])
+                      << ", \"inverted\": " << printStrings(levelOf(rec))
+                      << ", \"iterative\": " << printStrings(levelOf(iter))
+                      << ", \"levelOrder\": " << printVec(w9s1::levelOrder(rec)) << "}";
+            w9s1::freeTree(rec);
+            w9s1::freeTree(iter);
+        }
+    }
+    std::cout << "]";
+
+    // Task 3: balance factors and rotations, one snapshot per insert and per delete.
+    std::cout << ",\n\"week9avl\": [";
+    {
+        unsigned seed = 62;
+        auto rnd = [&](int m) { seed = seed * 1103515245u + 12345u; return (int)((seed >> 16) % m); };
+        auto printVec = [](const std::vector<int> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += (i ? "," : "") + std::to_string(v[i]); return s + "]"; };
+        auto printStrings = [](const std::vector<std::string> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += std::string(i ? "," : "") + "\"" + v[i] + "\""; return s + "]"; };
+        auto levelOf = [](w9s3::Node *root, bool factors) {
+            std::vector<std::string> out;
+            if (!root) return out;
+            std::queue<w9s3::Node *> q;
+            q.push(root);
+            while (!q.empty())
+            {
+                w9s3::Node *x = q.front();
+                q.pop();
+                if (!x) { out.push_back("null"); continue; }
+                out.push_back(std::to_string(factors ? x->bFactor : x->key));
+                q.push(x->left);
+                q.push(x->right);
+            }
+            while (!out.empty() && out.back() == "null") out.pop_back();
+            return out;
+        };
+        std::vector<std::vector<int>> cases = {
+            {1, 2, 3, 4, 5, 6, 7}, {7, 6, 5, 4, 3, 2, 1}, {3, 2, 1}, {1, 2, 3}, {3, 1, 2}, {1, 3, 2},
+            {50, 25, 75, 10, 30, 60, 80, 5, 15}, {20, 10, 30, 5, 15, 25, 35, 1, 7, 12, 17},
+        };
+        while (cases.size() < 30)
+        {
+            std::vector<int> keys;
+            int n = 1 + rnd(14);
+            for (int i = 0; i < n; i++)
+            {
+                int key = 1 + rnd(60);
+                bool seen = false;
+                for (size_t j = 0; j < keys.size(); j++) if (keys[j] == key) seen = true;
+                if (!seen) keys.push_back(key);
+            }
+            cases.push_back(keys);
+        }
+        for (size_t t = 0; t < cases.size(); t++)
+        {
+            w9s3::Node *root = nullptr;
+            std::vector<std::string> snapshots;
+            std::vector<int> deletes;
+            for (size_t i = 0; i < cases[t].size(); i++)
+            {
+                w9s3::insert(root, cases[t][i]);
+                snapshots.push_back("{\"keys\": " + printStrings(levelOf(root, false)) + ", \"bf\": " + printStrings(levelOf(root, true)) + "}");
+            }
+            std::vector<int> left = cases[t];
+            while (!left.empty())
+            {
+                size_t index = rnd((int)left.size());
+                int key = left[index];
+                left.erase(left.begin() + index);
+                deletes.push_back(key);
+                w9s3::remove(root, key);
+                snapshots.push_back("{\"keys\": " + printStrings(levelOf(root, false)) + ", \"bf\": " + printStrings(levelOf(root, true)) + "}");
+            }
+            std::cout << (t ? "," : "") << "{\"inserts\": " << printVec(cases[t]) << ", \"deletes\": " << printVec(deletes) << ", \"after\": [";
+            for (size_t i = 0; i < snapshots.size(); i++) std::cout << (i ? "," : "") << snapshots[i];
+            std::cout << "]}";
+            w9s3::freeTree(root);
+        }
+    }
+    std::cout << "]";
+
+    // Tasks 4 and 5: the tree of a vector and of a string, and the best path in each.
+    std::cout << ",\n\"week9seq\": [";
+    {
+        unsigned seed = 63;
+        auto rnd = [&](int m) { seed = seed * 1103515245u + 12345u; return (int)((seed >> 16) % m); };
+        auto printUnsigned = [](const std::vector<unsigned> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += (i ? "," : "") + std::to_string(v[i]); return s + "]"; };
+        auto printStrings = [](const std::vector<std::string> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += std::string(i ? "," : "") + "\"" + v[i] + "\""; return s + "]"; };
+        auto levelOf = [](w9s4::Node *root) {
+            std::vector<std::string> out;
+            if (!root) return out;
+            std::queue<w9s4::Node *> q;
+            q.push(root);
+            while (!q.empty())
+            {
+                w9s4::Node *x = q.front();
+                q.pop();
+                if (!x) { out.push_back("null"); continue; }
+                out.push_back(std::to_string(x->data));
+                q.push(x->left);
+                q.push(x->right);
+            }
+            while (!out.empty() && out.back() == "null") out.pop_back();
+            return out;
+        };
+        std::vector<std::vector<unsigned>> cases = {
+            {1, 2, 3, 4, 5, 6}, {10, 1, 1, 1, 1}, {7}, {1, 2}, {}, {3, 9, 20, 15, 7}, {1, 1, 1, 1, 1, 1, 1},
+        };
+        while (cases.size() < 40)
+        {
+            std::vector<unsigned> v;
+            int n = rnd(11);
+            for (int i = 0; i < n; i++) v.push_back(1 + rnd(30));
+            cases.push_back(v);
+        }
+        for (size_t t = 0; t < cases.size(); t++)
+        {
+            w9s4::Node *root = w9s4::build(cases[t]);
+            std::cout << (t ? "," : "") << "{\"v\": " << printUnsigned(cases[t])
+                      << ", \"level\": " << printStrings(levelOf(root))
+                      << ", \"inorder\": " << printUnsigned(w9s4::inorder(root))
+                      << ", \"path\": " << printUnsigned(w9s4::maxSumPath(root)) << "}";
+            w9s4::freeTree(root);
+        }
+    }
+    std::cout << "]";
+
+    std::cout << ",\n\"week9str\": [";
+    {
+        unsigned seed = 64;
+        auto rnd = [&](int m) { seed = seed * 1103515245u + 12345u; return (int)((seed >> 16) % m); };
+        auto printStrings = [](const std::vector<std::string> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += std::string(i ? "," : "") + "\"" + v[i] + "\""; return s + "]"; };
+        auto levelOf = [](w9s5::Node *root) {
+            std::vector<std::string> out;
+            if (!root) return out;
+            std::queue<w9s5::Node *> q;
+            q.push(root);
+            while (!q.empty())
+            {
+                w9s5::Node *x = q.front();
+                q.pop();
+                if (!x) { out.push_back("null"); continue; }
+                out.push_back(std::string(1, x->data));
+                q.push(x->left);
+                q.push(x->right);
+            }
+            while (!out.empty() && out.back() == "null") out.pop_back();
+            return out;
+        };
+        std::vector<std::string> cases = {"abcde", "aaXXX", "z", "ab", "", "abracadabra", "aaaa"};
+        while (cases.size() < 40)
+        {
+            std::string s;
+            int n = rnd(11);
+            for (int i = 0; i < n; i++) s += (char)('a' + rnd(4));
+            cases.push_back(s);
+        }
+        for (size_t t = 0; t < cases.size(); t++)
+        {
+            w9s5::Node *root = w9s5::build(cases[t]);
+            char c = cases[t].empty() ? 'a' : cases[t][rnd((int)cases[t].size())];
+            std::cout << (t ? "," : "") << "{\"s\": \"" << cases[t] << "\""
+                      << ", \"level\": " << printStrings(levelOf(root))
+                      << ", \"inorder\": \"" << w9s5::inorder(root) << "\""
+                      << ", \"c\": \"" << std::string(1, c) << "\""
+                      << ", \"path\": \"" << w9s5::maxCountPath(root, c) << "\"}";
+            w9s5::freeTree(root);
+        }
+    }
+    std::cout << "]";
+
     std::cout << "\n}\n";
 }

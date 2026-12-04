@@ -720,6 +720,16 @@ text.ld-nulls { fill: var(--ink-soft); font-weight: 400; }
 .tn-node.bad circle { fill: color-mix(in srgb, var(--bad) 20%, var(--bg)); stroke: var(--bad); stroke-width: 2.6; }
 .tn-node.bad text { fill: var(--bad); }
 .bst-rows { display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; margin-top: 0.7rem; }
+
+/* week 9: the cells of a Vector with end() after them, and the iterator's own state */
+.it-cells { margin-top: 0.7rem; }
+.it-cells .it-end { border-style: dashed; color: var(--ink-soft); font-size: 0.72rem; align-self: center; }
+.it-cells .it-end.current { color: var(--ink); }
+.it-state { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
+.it-state li { display: flex; gap: 0.35rem; align-items: baseline; }
+.it-state code { font-size: 0.8rem; color: var(--ink-soft); }
+.tn-side .it-state { display: grid; gap: 0.3rem; }
+.tn-side.avl-path { margin-top: 0.8rem; }
 .bst-shape { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.2rem; align-items: start; margin-top: 0.8rem; }
 .bst-facts { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.3rem; font-size: 0.88rem; }
 .bst-facts b { font-family: var(--mono); }

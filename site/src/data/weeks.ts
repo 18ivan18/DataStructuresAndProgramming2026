@@ -25,7 +25,7 @@ export const WEEKS: Week[] = [
   { n: 6, title: 'Подготовка за контролно', folder: 'week06', page: 'week06', implementation: false, quiz: true, slides: true },
   { n: 7, title: 'Въведение в дърветата', folder: 'week07', page: 'week07', implementation: false, quiz: true, slides: true },
   { n: 8, title: 'Двоично наредено дърво (BST)', folder: 'week08', page: 'week08', quiz: true, slides: true },
-  { n: 9, title: 'Итератори. Итератор на BST', folder: 'week09' },
+  { n: 9, title: 'Итератори. Итератор на BST', folder: 'week09', page: 'week09', quiz: true, slides: true },
   { n: 10, title: 'Балансирани дървета. AVL и червено-черни', folder: 'week10' },
   { n: 11, title: 'Хеш таблици', folder: 'week11' },
   { n: 12, title: 'Основно API за графи', folder: 'week12' },
