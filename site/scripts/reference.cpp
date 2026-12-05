@@ -145,12 +145,12 @@ namespace w8s7 {
 namespace w8s8 {
 #include "../../week08/solutions/8.cpp"
 }
-namespace w8s9 {
-#include "../../week08/solutions/9.cpp"
-}
 #include <cstdlib>
 namespace w9s1 {
 #include "../../week09/solutions/1.cpp"
+}
+namespace w10s7 {
+#include "../../week10/solutions/7.cpp"
 }
 namespace w9s3 {
 #include "../../week09/solutions/3.cpp"
@@ -1021,20 +1021,20 @@ int main()
     std::cout << "]";
 
     // Task 3: balance factors and rotations, one snapshot per insert and per delete.
-    std::cout << ",\n\"week9avl\": [";
+    std::cout << ",\n\"week10avl\": [";
     {
         unsigned seed = 62;
         auto rnd = [&](int m) { seed = seed * 1103515245u + 12345u; return (int)((seed >> 16) % m); };
         auto printVec = [](const std::vector<int> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += (i ? "," : "") + std::to_string(v[i]); return s + "]"; };
         auto printStrings = [](const std::vector<std::string> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += std::string(i ? "," : "") + "\"" + v[i] + "\""; return s + "]"; };
-        auto levelOf = [](w9s3::Node *root, bool factors) {
+        auto levelOf = [](w10s7::Node *root, bool factors) {
             std::vector<std::string> out;
             if (!root) return out;
-            std::queue<w9s3::Node *> q;
+            std::queue<w10s7::Node *> q;
             q.push(root);
             while (!q.empty())
             {
-                w9s3::Node *x = q.front();
+                w10s7::Node *x = q.front();
                 q.pop();
                 if (!x) { out.push_back("null"); continue; }
                 out.push_back(std::to_string(factors ? x->bFactor : x->key));
@@ -1063,12 +1063,12 @@ int main()
         }
         for (size_t t = 0; t < cases.size(); t++)
         {
-            w9s3::Node *root = nullptr;
+            w10s7::Node *root = nullptr;
             std::vector<std::string> snapshots;
             std::vector<int> deletes;
             for (size_t i = 0; i < cases[t].size(); i++)
             {
-                w9s3::insert(root, cases[t][i]);
+                w10s7::insert(root, cases[t][i]);
                 snapshots.push_back("{\"keys\": " + printStrings(levelOf(root, false)) + ", \"bf\": " + printStrings(levelOf(root, true)) + "}");
             }
             std::vector<int> left = cases[t];
@@ -1078,13 +1078,13 @@ int main()
                 int key = left[index];
                 left.erase(left.begin() + index);
                 deletes.push_back(key);
-                w9s3::remove(root, key);
+                w10s7::remove(root, key);
                 snapshots.push_back("{\"keys\": " + printStrings(levelOf(root, false)) + ", \"bf\": " + printStrings(levelOf(root, true)) + "}");
             }
             std::cout << (t ? "," : "") << "{\"inserts\": " << printVec(cases[t]) << ", \"deletes\": " << printVec(deletes) << ", \"after\": [";
             for (size_t i = 0; i < snapshots.size(); i++) std::cout << (i ? "," : "") << snapshots[i];
             std::cout << "]}";
-            w9s3::freeTree(root);
+            w10s7::freeTree(root);
         }
     }
     std::cout << "]";
@@ -1175,6 +1175,99 @@ int main()
                       << ", \"c\": \"" << std::string(1, c) << "\""
                       << ", \"path\": \"" << w9s5::maxCountPath(root, c) << "\"}";
             w9s5::freeTree(root);
+        }
+    }
+    std::cout << "]";
+
+    std::cout << ",\n\"week9biter\": [";
+    {
+        unsigned seed = 97;
+        auto rnd = [&](int m) { seed = seed * 1103515245u + 12345u; return (int)((seed >> 16) % m); };
+        auto printVec = [](const std::vector<int> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += (i ? "," : "") + std::to_string(v[i]); return s + "]"; };
+        using Tree = w9s3::BST<int, std::string>;
+        auto fill = [](Tree &tree, const std::vector<int> &keys) {
+            for (size_t i = 0; i < keys.size(); i++) tree.insert(keys[i], "v" + std::to_string(keys[i]));
+        };
+        auto forwardOf = [](const Tree &tree) {
+            std::vector<int> keys;
+            for (Tree::Iterator it = tree.begin(); it != tree.end(); ++it) keys.push_back(it.key());
+            return keys;
+        };
+        auto backwardOf = [](const Tree &tree) {
+            std::vector<int> keys;
+            Tree::Iterator it = tree.end();
+            while (it != tree.begin()) { --it; keys.push_back(it.key()); }
+            return keys;
+        };
+
+        std::vector<std::vector<int>> cases = {
+            {50, 30, 70, 20, 40, 60, 80, 35, 45},
+            {1, 2, 3, 4, 5},
+            {5, 4, 3, 2, 1},
+            {8, 4, 12, 2, 6, 10, 14},
+            {42},
+            {},
+            {10, 5, 15, 3, 7, 13, 17, 1, 4, 6, 8},
+        };
+        while (cases.size() < 30)
+        {
+            std::vector<int> keys;
+            int n = rnd(12);
+            for (int i = 0; i < n; i++) keys.push_back(rnd(40));
+            cases.push_back(keys);
+        }
+
+        for (size_t t = 0; t < cases.size(); t++)
+        {
+            Tree tree;
+            fill(tree, cases[t]);
+            std::vector<int> order = forwardOf(tree);
+            std::vector<int> reversed = backwardOf(tree);
+
+            std::string steps = "[";
+            for (size_t i = 0; i < order.size(); i++)
+            {
+                Tree::Iterator it = tree.find(order[i]);
+                Tree::Iterator after = it;
+                ++after;
+                Tree::Iterator before = it;
+                int prev = it == tree.begin() ? -1 : (--before).key();
+                int next = after == tree.end() ? -1 : after.key();
+                steps += std::string(i ? "," : "") + "{\"key\": " + std::to_string(order[i]) +
+                         ", \"next\": " + std::to_string(next) + ", \"prev\": " + std::to_string(prev) + "}";
+            }
+            steps += "]";
+
+            int gone = order.empty() ? -1 : order[rnd((int)order.size())];
+            int held = -1;
+            for (size_t i = 0; i < order.size(); i++)
+            {
+                if (order[i] != gone) { held = order[i]; break; }
+            }
+
+            std::vector<int> afterErase = order;
+            int heldNext = -1;
+            if (gone != -1)
+            {
+                Tree::Iterator keep = held == -1 ? tree.end() : tree.find(held);
+                tree.erase(gone);
+                afterErase = forwardOf(tree);
+                if (held != -1)
+                {
+                    Tree::Iterator moved = keep;
+                    ++moved;
+                    heldNext = moved == tree.end() ? -1 : moved.key();
+                }
+            }
+
+            std::cout << (t ? "," : "") << "{\"inserts\": " << printVec(cases[t])
+                      << ", \"forward\": " << printVec(order)
+                      << ", \"backward\": " << printVec(reversed)
+                      << ", \"steps\": " << steps
+                      << ", \"erase\": " << gone
+                      << ", \"held\": " << held
+                      << ", \"afterErase\": " << printVec(afterErase)
+                      << ", \"heldNext\": " << heldNext << "}";
         }
     }
     std::cout << "]";

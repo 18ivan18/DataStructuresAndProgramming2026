@@ -6,7 +6,6 @@ import { week05Quiz } from '../data/quizzes/week05';
 import { week06Quiz } from '../data/quizzes/week06';
 import { week07Quiz } from '../data/quizzes/week07';
 import { week09Quiz } from '../data/quizzes/week09';
-import { avlFrom, heightOfAvl, levelTokens } from './avl';
 import { type ArrayStackState, type StackOp, applyOp, emptyStack, runOps } from './arrayStack';
 import { loopTrace, parseCells } from './iter';
 import { type DoublyOp, runDoublyOp } from './doubly';
@@ -551,17 +550,5 @@ describe('the week 9 numbers match the traces', () => {
     const values = parseCells('1 2 3 4 5 6 7');
     expect(numIn(week09Quiz, 'random-arith', 0)).toBe(values.length);
     expect(numIn(week09Quiz, 'random-arith', 1)).toBe(values.length - 2);
-  });
-
-  it('about the height of an AVL tree built from seven ascending keys', () => {
-    const model = avlFrom([1, 2, 3, 4, 5, 6, 7]);
-    expect(numIn(week09Quiz, 'avl-insert', 0)).toBe(heightOfAvl(model));
-    expect(levelTokens(model)[0]).toBe('4');
-  });
-
-  it('about the balance factor of the root after 1, 2, 3', () => {
-    const model = avlFrom([1, 2, 3]);
-    expect(String(numIn(week09Quiz, 'avl-delete', 1))).toBe(levelTokens(model, true)[0]);
-    expect(levelTokens(model)).toEqual(['2', '1', '3']);
   });
 });

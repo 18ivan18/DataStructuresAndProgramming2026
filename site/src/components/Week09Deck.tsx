@@ -1,9 +1,7 @@
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
-import AvlTrace from './AvlTrace';
 import BstTaskTrace from './BstTaskTrace';
 import IteratorTrace from './IteratorTrace';
-import Week09TaskTrace from './Week09TaskTrace';
 import { Deck, type Slide } from './Deck';
 
 const NEXT: [string, string, string][] = [
@@ -35,13 +33,6 @@ const INVALID: [string, string][] = [
   ['вмъкване в std::list или std::map', 'останалите итератори са валидни'],
 ];
 
-const ROTATIONS: [string, string, string][] = [
-  ['LL', 'лявото е тежко, детето е ляво-тежко или равно', 'една ротация надясно'],
-  ['RR', 'дясното е тежко, детето е дясно-тежко или равно', 'една ротация наляво'],
-  ['LR', 'лявото е тежко, детето е дясно-тежко', 'наляво около детето, после надясно'],
-  ['RL', 'дясното е тежко, детето е ляво-тежко', 'надясно около детето, после наляво'],
-];
-
 const SLIDES = (notes: string, quiz: string): Slide[] => [
   {
     id: 'slide-cover',
@@ -51,8 +42,7 @@ const SLIDES = (notes: string, quiz: string): Slide[] => [
       <>
         <p className="sl-eyebrow">Седмица 9 · Структури от данни и програмиране</p>
         <p className="sl-lede">
-          Три операции — <code>*</code>, <code>++</code> и <code>==</code> — и един цикъл работи върху всяка структура. Плюс балансирането, което пази
-          височината логаритмична.
+          Три операции — <code>*</code>, <code>++</code> и <code>==</code> — и един цикъл работи върху всяка структура, без да знае нищо за нея.
         </p>
         <p className="muted small">← → листат · F е цял екран · Esc връща към бележките</p>
       </>
@@ -104,7 +94,7 @@ const SLIDES = (notes: string, quiz: string): Slide[] => [
     title: 'range-based for е съкратен запис',
     content: (
       <>
-        <pre>{'{\n    using std::begin;\n    using std::end;\n\n    auto __end = end(v);\n\n    for (auto __loop = begin(v); __loop != __end; __loop++)\n    {\n        const int &x = *__loop;\n        // тялото\n    }\n}'}</pre>
+        <pre>{'{\n    using std::begin;\n    using std::end;\n\n    Vector<int>::Iterator __end = end(v);\n\n    for (Vector<int>::Iterator __loop = begin(v); __loop != __end; __loop++)\n    {\n        const int &x = *__loop;\n        // тялото\n    }\n}'}</pre>
         <ul>
           <li>
             <code>end(v)</code> се взема <b>веднъж</b>, преди цикъла.
@@ -113,7 +103,7 @@ const SLIDES = (notes: string, quiz: string): Slide[] => [
             Сравнението е <code>!=</code>, не <code>&lt;</code> — стига итератор, който се сравнява само за равенство.
           </li>
           <li>
-            <code>for (auto x : v)</code> копира всеки елемент; <code>const auto &amp;x</code> не копира.
+            <code>for (int x : v)</code> копира всеки елемент; <code>const int &amp;x</code> не копира.
           </li>
         </ul>
         <p className="muted small">
@@ -234,59 +224,6 @@ const SLIDES = (notes: string, quiz: string): Slide[] => [
     content: <BstTaskTrace task="iterator" />,
   },
   {
-    id: 'slide-avl',
-    title: 'Балансиране: ±2 се поправя с ротация',
-    badge: 'Пробвай',
-    lede: 'bFactor е височината на лявото минус дясното. Вмъкване прави най-много една ротация; триене може да прави по една на всяко ниво.',
-    content: <AvlTrace />,
-  },
-  {
-    id: 'slide-rotations',
-    title: 'Четирите случая',
-    content: (
-      <>
-        <table>
-          <thead>
-            <tr>
-              <th>Случай</th>
-              <th>Кога</th>
-              <th>Поправка</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ROTATIONS.map(([name, when, fix]) => (
-              <tr key={name}>
-                <td>
-                  <b>{name}</b>
-                </td>
-                <td>{when}</td>
-                <td>{fix}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p>
-          При вмъкване качването спира, щом <code>bFactor</code> стане 0 или след ротация. При триене е обратното: спира при ±1, а ротацията може да скъси
-          поддървото и да наложи следваща.
-        </p>
-      </>
-    ),
-  },
-  {
-    id: 'slide-invert',
-    title: 'Обръщане на дърво: една размяна на всеки възел',
-    badge: 'Пробвай',
-    lede: 'Рекурсията обръща корена последна, обхождането по нива — първо. Резултатът е същият, паметта е O(h) срещу O(w).',
-    content: <Week09TaskTrace task="invert" />,
-  },
-  {
-    id: 'slide-seq',
-    title: 'Дърво от редица: средният елемент в корена',
-    badge: 'Пробвай',
-    lede: 'Формата зависи само от дължината. Втората част е шаблонът отдолу нагоре — всеки възел взема по-добрия път под себе си.',
-    content: <Week09TaskTrace task="vector" />,
-  },
-  {
     id: 'slide-end',
     title: 'Накратко',
     content: (
@@ -299,7 +236,6 @@ const SLIDES = (notes: string, quiz: string): Slide[] => [
           <li>Iterator Concept иска и типове, не само методи; видът решава кои алгоритми работят.</li>
           <li>Итераторът сочи в чужди данни: копие, презаделяне или деструктор го обезсмислят.</li>
           <li>За вектор итераторът е индекс — O(1) за всичко; за дърво е стек с левия ръб — O(h) памет.</li>
-          <li>AVL пази |bFactor| ≤ 1 с ротации по пътя нагоре: вмъкване най-много една, триене до O(log n).</li>
         </ul>
         <p className="sl-links">
           <a href={notes}>Бележките към седмица 9</a> · <a href={`${notes}#задачи`}>Задачите</a> · <a href={quiz}>Тест за самопроверка</a>
