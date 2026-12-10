@@ -152,6 +152,12 @@ namespace w9s1 {
 namespace w10s7 {
 #include "../../week10/solutions/7.cpp"
 }
+#include <algorithm>
+namespace w10rb {
+#define private public // to read the colours and the root of RedBlackTree, which have no getter
+#include "../../week10/solutions/RedBlack/RedBlackTree.h"
+#undef private
+}
 namespace w9s3 {
 #include "../../week09/solutions/3.cpp"
 }
@@ -1085,6 +1091,78 @@ int main()
             for (size_t i = 0; i < snapshots.size(); i++) std::cout << (i ? "," : "") << snapshots[i];
             std::cout << "]}";
             w10s7::freeTree(root);
+        }
+    }
+    std::cout << "]";
+
+    // Task 2: the left-leaning red-black tree, one snapshot per insert and per delete.
+    std::cout << ",\n\"week10rb\": [";
+    {
+        using RB = w10rb::RedBlackTree<int, int>;
+        unsigned seed = 71;
+        auto rnd = [&](int m) { seed = seed * 1103515245u + 12345u; return (int)((seed >> 16) % m); };
+        auto printVec = [](const std::vector<int> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += (i ? "," : "") + std::to_string(v[i]); return s + "]"; };
+        auto printStrings = [](const std::vector<std::string> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += std::string(i ? "," : "") + "\"" + v[i] + "\""; return s + "]"; };
+        auto levelOf = [](RB::Node *root, bool colors) {
+            std::vector<std::string> out;
+            if (!root) return out;
+            std::queue<RB::Node *> q;
+            q.push(root);
+            while (!q.empty())
+            {
+                RB::Node *x = q.front();
+                q.pop();
+                if (!x) { out.push_back("null"); continue; }
+                out.push_back(colors ? std::string(x->color ? "R" : "B") : std::to_string(x->key));
+                q.push(x->left);
+                q.push(x->right);
+            }
+            while (!out.empty() && out.back() == "null") out.pop_back();
+            return out;
+        };
+        std::vector<std::vector<int>> cases = {
+            {1, 2, 3, 4, 5, 6, 7}, {7, 6, 5, 4, 3, 2, 1}, {1, 2, 3}, {3, 2, 1}, {3, 1, 2}, {1, 3, 2},
+            {30, 20, 40, 10, 25, 35, 50}, {50, 25, 75, 10, 30, 60, 80, 5, 15},
+            {20, 10, 30, 5, 15, 25, 35, 1, 7, 12, 17}, {10, 20, 30, 40, 50, 60, 70, 80, 90},
+        };
+        while (cases.size() < 30)
+        {
+            std::vector<int> keys;
+            int n = 1 + rnd(14);
+            for (int i = 0; i < n; i++)
+            {
+                int key = 1 + rnd(60);
+                bool seen = false;
+                for (size_t j = 0; j < keys.size(); j++) if (keys[j] == key) seen = true;
+                if (!seen) keys.push_back(key);
+            }
+            cases.push_back(keys);
+        }
+        for (size_t t = 0; t < cases.size(); t++)
+        {
+            RB tree;
+            std::vector<std::string> snapshots;
+            std::vector<int> deletes;
+            for (size_t i = 0; i < cases[t].size(); i++)
+            {
+                tree.put(cases[t][i], cases[t][i] * 2);
+                if (!tree.isRedBlackTree()) { std::cerr << "red-black invariants broken on insert\n"; return 1; }
+                snapshots.push_back("{\"keys\": " + printStrings(levelOf(tree.root, false)) + ", \"colors\": " + printStrings(levelOf(tree.root, true)) + "}");
+            }
+            std::vector<int> left = cases[t];
+            while (!left.empty())
+            {
+                size_t index = rnd((int)left.size());
+                int key = left[index];
+                left.erase(left.begin() + index);
+                deletes.push_back(key);
+                tree.remove(key);
+                if (!tree.isRedBlackTree()) { std::cerr << "red-black invariants broken on remove\n"; return 1; }
+                snapshots.push_back("{\"keys\": " + printStrings(levelOf(tree.root, false)) + ", \"colors\": " + printStrings(levelOf(tree.root, true)) + "}");
+            }
+            std::cout << (t ? "," : "") << "{\"inserts\": " << printVec(cases[t]) << ", \"deletes\": " << printVec(deletes) << ", \"after\": [";
+            for (size_t i = 0; i < snapshots.size(); i++) std::cout << (i ? "," : "") << snapshots[i];
+            std::cout << "]}";
         }
     }
     std::cout << "]";

@@ -19,6 +19,7 @@ export function TreeDiagram({
   marks,
   label,
   badges,
+  colors,
   stubs = true,
   minWidth = 0,
   minHeight = 0,
@@ -28,6 +29,8 @@ export function TreeDiagram({
   marks: Record<number, Mark>;
   label: string;
   badges?: Record<number, string>;
+  /** Red-black colours; when given, the fill carries the colour and the mark becomes a ring. */
+  colors?: Record<number, 'red' | 'black'>;
   stubs?: boolean;
   minWidth?: number;
   /** Keeps the box from shrinking between steps of a tree that is still being built. */
@@ -67,7 +70,8 @@ export function TreeDiagram({
                 const b = at(k);
                 const p = trim(a.x, a.y, b.x, b.y, R);
                 const q = trim(b.x, b.y, a.x, a.y, R + 1);
-                return <path key={k} d={`M${p.x},${p.y} L${q.x},${q.y}`} className="tn-edge" />;
+                const red = colors?.[k] === 'red';
+                return <path key={k} d={`M${p.x},${p.y} L${q.x},${q.y}`} className={`tn-edge${red ? ' rb-link' : ''}`} />;
               })}
               {lone && (
                 <g className="tn-stub">
@@ -84,9 +88,15 @@ export function TreeDiagram({
         {shown.map((n) => {
           const p = at(n.id);
           const mark = marks[n.id];
+          const color = colors?.[n.id];
           return (
-            <g key={n.id} className={`tn-node${mark ? ` ${mark}` : ''}`} transform={`translate(${p.x},${p.y})`}>
-              <circle r={R} />
+            <g
+              key={n.id}
+              className={`tn-node${mark ? ` ${mark}` : ''}${color ? ` rb rb-${color}` : ''}`}
+              transform={`translate(${p.x},${p.y})`}
+            >
+              {color && <circle className="tn-halo" r={R + 4} />}
+              <circle className="tn-disc" r={R} />
               <text y={1}>{n.val}</text>
               {badges?.[n.id] !== undefined && (
                 <g className="tn-badge" transform={`translate(${R - 2},${-R + 2})`}>

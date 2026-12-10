@@ -6,6 +6,10 @@ import { week05Quiz } from '../data/quizzes/week05';
 import { week06Quiz } from '../data/quizzes/week06';
 import { week07Quiz } from '../data/quizzes/week07';
 import { week09Quiz } from '../data/quizzes/week09';
+import { week10Quiz } from '../data/quizzes/week10';
+import { avlFrom, insertTrace as avlInsert, parseKeys as avlKeys } from './avl';
+import { bstFromInsertions } from './bst';
+import { blackHeight, heightOfRb, insertTrace as rbInsert, keysInOrder, levelTokens as rbTokens, rbFrom } from './rb';
 import { type ArrayStackState, type StackOp, applyOp, emptyStack, runOps } from './arrayStack';
 import { loopTrace, parseCells } from './iter';
 import { type DoublyOp, runDoublyOp } from './doubly';
@@ -120,6 +124,7 @@ describe.each([
   ['week 6', week06Quiz],
   ['week 7', week07Quiz],
   ['week 9', week09Quiz],
+  ['week 10', week10Quiz],
 ])('the %s quiz', (_name, quiz) => {
   it('gives every task a known skill and at least one part', () => {
     const ids = new Set(quiz.skills.map((s) => s.id));
@@ -550,5 +555,80 @@ describe('the week 9 numbers match the traces', () => {
     const values = parseCells('1 2 3 4 5 6 7');
     expect(numIn(week09Quiz, 'random-arith', 0)).toBe(values.length);
     expect(numIn(week09Quiz, 'random-arith', 1)).toBe(values.length - 2);
+  });
+});
+
+describe('the week 10 answers agree with the trees they are about', () => {
+  const task = (id: string) => week10Quiz.tasks.find((t) => t.id === id)!;
+  const num = (id: string, index: number): number => {
+    const part = task(id).parts[index];
+    if (part.kind !== 'num') throw new Error(`${id}.${index} is not a number part`);
+    return part.answer;
+  };
+
+  it('about the height a sorted insertion order gives a plain BST', () => {
+    const degenerate = bstFromInsertions([1, 2, 3, 4, 5, 6, 7]);
+    expect(height(degenerate)).toBe(num('why-order', 0));
+    expect(height(bstFromInsertions([4, 2, 6, 1, 3, 5, 7]))).toBe(num('why-order', 1));
+    expect(Math.ceil(Math.log2(degenerate.nodes.size + 1))).toBe(num('why-order', 1));
+  });
+
+
+  it('about which rotation fixes each of the four AVL cases', () => {
+    const rows = task('cases-four').parts[0];
+    if (rows.kind !== 'rows') throw new Error('expected a rows part');
+    const named: [string, string][] = [
+      ['връх +2, ляво дете +1', 'LL'],
+      ['връх -2, дясно дете -1', 'RR'],
+      ['връх +2, ляво дете -1', 'LR'],
+      ['връх -2, дясно дете +1', 'RL'],
+    ];
+    const keys: Record<string, [string, number]> = {
+      LL: ['30 20 40 10 25', 5],
+      RR: ['20 10 30 25 40', 50],
+      LR: ['30 20 40 10 25', 22],
+      RL: ['30 20 40 35 50', 32],
+    };
+    named.forEach(([label, name], i) => {
+      expect(rows.rows[i].label).toBe(label);
+      const [built, value] = keys[name];
+      const model = avlFrom(avlKeys(built));
+      const steps = [...avlInsert(model, value)];
+      expect(steps.some((s) => s.message.includes(`случаят ${name}`)), `${label} is ${name}`).toBe(true);
+      const rotations = steps.filter((s) => s.message.includes('ротация')).length;
+      expect(rotations > 2, `${name} is a double rotation`).toBe(rows.rows[i].answer >= 2);
+    });
+  });
+
+  it('about the height and the black height of fifteen ascending keys', () => {
+    const tree = rbFrom(Array.from({ length: 15 }, (_, i) => i + 1));
+    expect(heightOfRb(tree)).toBe(num('rb-invariants', 1));
+    expect(blackHeight(tree)).toBe(num('rb-invariants', 2));
+    expect(keysInOrder(tree)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
+  });
+
+  it('about the order of the three checks put applies', () => {
+    const seq = task('llrb-three').parts[0];
+    if (seq.kind !== 'seq') throw new Error('expected a seq part');
+    const first = rbFrom([10]);
+    const one = [...rbInsert(first, 20)];
+    expect(one.some((s) => s.message.includes('не допуска червена връзка вдясно'))).toBe(true);
+
+    const second = rbFrom([30, 20]);
+    const two = [...rbInsert(second, 10)];
+    const rotateAt = two.findIndex((s) => s.message.includes('Две червени една след друга'));
+    const flipAt = two.findIndex((s) => s.message.includes('4-възел'));
+    expect(rotateAt).toBeGreaterThanOrEqual(0);
+    expect(flipAt).toBeGreaterThan(rotateAt);
+    expect(seq.answer).toEqual(seq.tokens);
+  });
+
+  it('about flipColors moving no pointers at all', () => {
+    expect(num('llrb-three', 1)).toBe(0);
+    const model = rbFrom([10, 20]);
+    const before = rbTokens(model);
+    const steps = [...rbInsert(model, 30)];
+    expect(steps.some((s) => s.message.includes('без да местим указатели'))).toBe(true);
+    expect(rbTokens(model)).toEqual([...before, '30']);
   });
 });

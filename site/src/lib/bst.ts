@@ -13,6 +13,8 @@ export interface BstStep {
   nodes: TNode[];
   root: number | null;
   badges?: Record<number, string>;
+  /** Red-black colours, when the tree has them. */
+  colors?: Record<number, 'red' | 'black'>;
   /** The input as cells, with `at` the one being read and `span` the part still in play. */
   tape?: string[];
   at?: number;

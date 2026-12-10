@@ -20,6 +20,10 @@
   --c-resize: #c27a12;
   --c-third: #8a52c4;
 
+  --rb-red: #c0453b;
+  --rb-black: #30343b;
+  --rb-stroke: #8d939b;
+
   --radius: 12px;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   color-scheme: light;
@@ -30,6 +34,7 @@
     --bg: #14161a; --surface: #1c1f24; --ink: #e8e9eb; --ink-soft: #a1a7b0; --line: #30343b;
     --accent: #6ea8ef; --accent-soft: #1f2d40;
     --frontier: #6ea8ef; --current: #f0b84a; --closed: #454b54; --closed-ink: #a1a7b0; --path: #3fc495; --bad: #ef7a70; --c-op: #5b93d6; --c-resize: #c2841c; --c-third: #a274d8;
+    --rb-red: #c0453b; --rb-black: #3a4049; --rb-stroke: #7d838c;
     color-scheme: dark;
   }
 }
@@ -37,6 +42,7 @@
   --bg: #14161a; --surface: #1c1f24; --ink: #e8e9eb; --ink-soft: #a1a7b0; --line: #30343b;
   --accent: #6ea8ef; --accent-soft: #1f2d40;
   --frontier: #6ea8ef; --current: #f0b84a; --closed: #454b54; --closed-ink: #a1a7b0; --path: #3fc495; --bad: #ef7a70; --c-op: #5b93d6; --c-resize: #c2841c; --c-third: #a274d8;
+    --rb-red: #c0453b; --rb-black: #3a4049; --rb-stroke: #7d838c;
   color-scheme: dark;
 }
 
@@ -719,6 +725,19 @@ text.ld-nulls { fill: var(--ink-soft); font-weight: 400; }
 .tn-badge circle { fill: var(--path); stroke: var(--bg); stroke-width: 1.5; }
 .tn-node.bad circle { fill: color-mix(in srgb, var(--bad) 20%, var(--bg)); stroke: var(--bad); stroke-width: 2.6; }
 .tn-node.bad text { fill: var(--bad); }
+
+/* red-black: the fill carries the colour, the mark becomes a ring around it */
+.tn-edge.rb-link { stroke: var(--rb-red); stroke-width: 4; }
+.tn-node.rb .tn-disc { stroke: var(--rb-stroke); stroke-width: 1.6; }
+.tn-node.rb .tn-halo { fill: none; stroke: none; }
+.tn-node.rb-red .tn-disc { fill: var(--rb-red); }
+.tn-node.rb-black .tn-disc { fill: var(--rb-black); }
+.tn-node.rb text { fill: #fff; }
+.tn-node.rb.path .tn-halo { stroke: var(--path); stroke-width: 2.6; }
+.tn-node.rb.done .tn-halo { stroke: var(--path); stroke-width: 2.6; }
+.tn-node.rb.queue .tn-halo, .tn-node.rb.stack .tn-halo { stroke: var(--c-third); stroke-width: 2.6; }
+.tn-node.rb.current .tn-halo { stroke: var(--current); stroke-width: 3.4; }
+.tn-node.rb.bad .tn-halo { stroke: var(--bad); stroke-width: 3; }
 .bst-rows { display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; margin-top: 0.7rem; }
 
 /* week 9: the cells of a Vector with end() after them, and the iterator's own state */
@@ -751,3 +770,34 @@ text.ld-nulls { fill: var(--ink-soft); font-weight: 400; }
 .tn-legend i.visited { background: var(--closed); border-color: var(--closed-ink); }
 .tn-legend i.path { background: color-mix(in srgb, var(--path) 16%, var(--bg)); border-color: var(--path); }
 .tn-note { margin: 0.8rem 0 0; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--accent-soft); font-size: 0.9rem; line-height: 1.6; }
+
+/* Rotation and 2-3 views (week 10) */
+.rot-body { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.rot-svg { flex: 1 1 18rem; max-width: 26rem; height: auto; font-family: var(--mono); overflow: visible; }
+.rot-edge { fill: none; stroke: var(--ink-soft); stroke-width: 1.8; }
+.rot-edge.changed { stroke: var(--path); stroke-width: 3; }
+.rot-sub path:not(.rot-edge) { fill: color-mix(in srgb, var(--ink-soft) 12%, var(--bg)); stroke: var(--ink-soft); stroke-width: 1.4; }
+.rot-sub text { text-anchor: middle; font-size: 13px; font-weight: 700; fill: var(--ink); }
+.rot-label { font-size: 11px; fill: var(--ink-soft); }
+.rot-code { flex: 1 1 14rem; margin: 0; font-size: 0.85rem; }
+.rot-code .hl { color: var(--ink); }
+.rot-note { color: var(--path); }
+.rot-inorder { margin: 0.6rem 0 0; display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.rot-inorder b { font-family: var(--mono); padding: 0.05rem 0.45rem; border-radius: 6px; border: 1px solid var(--line); }
+.rot-inorder b.key { border-color: var(--accent); background: var(--accent-soft); }
+.tt-row { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
+.tt-frag { flex: 1 1 14rem; max-width: 20rem; margin: 0; }
+.tt-frag svg { width: 100%; height: auto; font-family: var(--mono); overflow: visible; }
+.tt-frag figcaption { text-align: center; font-size: 0.88rem; color: var(--ink-soft); }
+.tt-box { fill: color-mix(in srgb, var(--accent) 10%, var(--bg)); stroke: var(--accent); stroke-width: 1.6; }
+.tt-key text { font-weight: 700; }
+.tree-figure { margin: 0.8rem auto; max-width: 22rem; }
+.tree-figure figcaption { text-align: center; font-size: 0.88rem; color: var(--ink-soft); }
+.tt-node rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
+.tt-node text { text-anchor: middle; dominant-baseline: central; font-size: 13px; font-weight: 700; fill: var(--ink); }
+.tt-sep { stroke: var(--accent); stroke-width: 1; opacity: 0.5; }
+.tt-node.path rect, .tt-node.done rect { fill: color-mix(in srgb, var(--path) 16%, var(--bg)); stroke: var(--path); stroke-width: 2.6; }
+.tt-node.current rect { fill: var(--current); stroke: var(--current); stroke-width: 2.6; }
+.tt-node.current text { fill: #1b1d21; }
+.tt-node.bad rect { fill: color-mix(in srgb, var(--bad) 20%, var(--bg)); stroke: var(--bad); stroke-width: 2.6; }
+.tt-node.four rect { stroke: var(--bad); stroke-dasharray: 5 3; stroke-width: 2.4; }
