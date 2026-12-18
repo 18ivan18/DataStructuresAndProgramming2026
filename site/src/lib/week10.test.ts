@@ -37,7 +37,7 @@ const invariants = (m: AvlModel): void => {
   if (m.root !== null) expect(m.nodes.get(m.root)!.parent).toBeNull();
 };
 
-describe('task 7: the balanced tree agrees with solutions/7.cpp', () => {
+describe('task 6: the balanced tree agrees with solutions/6.cpp', () => {
   it.each(avlCases)('case %i: every insert and every delete', (_, c) => {
     const m = emptyAvl();
     const snapshots = [...c.inserts.map((k) => ['+', k] as const), ...c.deletes.map((k) => ['-', k] as const)];

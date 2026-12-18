@@ -150,7 +150,7 @@ namespace w9s1 {
 #include "../../week09/solutions/1.cpp"
 }
 namespace w10s7 {
-#include "../../week10/solutions/7.cpp"
+#include "../../week10/solutions/6.cpp"
 }
 #include <algorithm>
 namespace w10rb {
