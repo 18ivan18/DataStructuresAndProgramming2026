@@ -1,6 +1,11 @@
 // Runs the course's own C++ (week01/pointers.cpp, ArrayStack.h, ArrayQueue.h, SinglyLinkedList.h, DoublyLinkedList.h and the week 2-5 solutions) and prints what it does as JSON.
 // src/lib/stack.test.ts checks the site's widgets against this output, so the pictures cannot drift
 // from the code students read. Regenerate with `npm run reference` from site/.
+#include <array>
+#include <algorithm>
+#include <cstdlib>
+#include <numeric>
+#include <utility>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -166,6 +171,41 @@ namespace w9s4 {
 }
 namespace w9s5 {
 #include "../../week09/solutions/5.cpp"
+}
+// Week 11: both hash tables, with their n, m and arrays opened up, and the four solutions.
+#include <list>
+#include <unordered_map>
+#include <unordered_set>
+namespace w11chain {
+#define private public
+#include "../../week11/implementation/SeparateChaining/SeparateChainingHashST.cpp"
+#undef private
+}
+namespace w11probe {
+#define private public
+#include "../../week11/implementation/LinearProbing/LinearProbingHashST.cpp"
+#undef private
+}
+namespace w11s1 {
+#include "../../week11/solutions/2.cpp"
+}
+namespace w11s2 {
+#include "../../week11/solutions/3.cpp"
+}
+namespace w11s3 {
+#include "../../week11/solutions/1.cpp"
+}
+namespace w11s4 {
+#include "../../week11/solutions/5.cpp"
+}
+namespace w11s5 {
+#include "../../week11/solutions/4.cpp"
+}
+namespace w11s6 {
+#include "../../week11/solutions/6.cpp"
+}
+namespace w11s7 {
+#include "../../week11/solutions/7.cpp"
 }
 #undef main
 #include "../../week09/implementation/Vector/Vector.h"
@@ -1349,6 +1389,249 @@ int main()
         }
     }
     std::cout << "]";
+
+    // ---------- week 11 ----------
+    // Both hash tables with integer keys: the table after every put and every remove.
+    std::cout << ",\n\"week11hash\": [";
+    {
+        unsigned seed = 113;
+        auto rnd = [&](int m) { seed = seed * 1103515245u + 12345u; return (int)((seed >> 16) % m); };
+        // Each op is {put?, key}.
+        using Ops = std::vector<std::pair<bool, int>>;
+        auto fromList = [](std::initializer_list<int> puts, std::initializer_list<int> removes) {
+            Ops ops;
+            for (int k : puts) ops.push_back({true, k});
+            for (int k : removes) ops.push_back({false, k});
+            return ops;
+        };
+        std::vector<Ops> cases = {
+            fromList({0, 4, 8, 12, 1, 5}, {5, 0, 1, 9}),
+            fromList({16, 32, 48, 64, 80}, {33, 17, 1, 65}),
+            fromList({0, 1, 2, 3, 4}, {2, 1, 0, 3, 4}),
+            fromList({-1, -5, -16, -17, 7, 3}, {-5, 3, -1, -16, 7, -17}),
+        };
+        {
+            Ops grow;
+            for (int k = 0; k < 45; k++) grow.push_back({true, k});
+            for (int k = 0; k < 45; k++) grow.push_back({false, k});
+            cases.push_back(grow);
+            Ops sixteens;
+            for (int k = 1; k <= 12; k++) sixteens.push_back({true, 16 * k});
+            for (int k = 12; k >= 1; k--) sixteens.push_back({false, 16 * k});
+            cases.push_back(sixteens);
+        }
+        while (cases.size() < 24)
+        {
+            Ops ops;
+            int range = 8 + rnd(300);
+            int count = 10 + rnd(110);
+            for (int i = 0; i < count; i++)
+            {
+                int key = rnd(range) - (rnd(5) == 0 ? range / 2 : 0);
+                ops.push_back({rnd(3) != 0, key});
+            }
+            cases.push_back(ops);
+        }
+        auto vec = [](const std::vector<int> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += (i ? "," : "") + std::to_string(v[i]); return s + "]"; };
+        bool firstCase = true;
+        for (int mode = 0; mode < 2; mode++)
+        {
+            for (size_t t = 0; t < cases.size(); t++)
+            {
+                w11chain::SeparateChainingHashST<int, int> chain;
+                w11probe::LinearProbingHashST<int, int> probe;
+                std::vector<int> keys, puts;
+                std::vector<std::string> after;
+                for (auto [isPut, key] : cases[t])
+                {
+                    if (mode == 0) { if (isPut) chain.put(key, key * 2); else chain.remove(key); }
+                    else { if (isPut) probe.put(key, key * 2); else probe.remove(key); }
+                    puts.push_back(isPut ? 1 : 0);
+                    keys.push_back(key);
+                    std::string s = "{\"m\": ";
+                    if (mode == 0)
+                    {
+                        s += std::to_string(chain.m) + ", \"n\": " + std::to_string(chain.n) + ", \"table\": [";
+                        for (int i = 0; i < chain.m; i++)
+                        {
+                            std::vector<int> b;
+                            for (auto &p : chain.st[i]) b.push_back(p.first);
+                            s += (i ? "," : "") + vec(b);
+                        }
+                    }
+                    else
+                    {
+                        s += std::to_string(probe.m) + ", \"n\": " + std::to_string(probe.n) + ", \"table\": [";
+                        for (int i = 0; i < probe.m; i++)
+                            s += std::string(i ? "," : "") + (probe.values[i].empty ? "null" : std::to_string(probe.values[i].key));
+                    }
+                    after.push_back(s + "]}");
+                }
+                std::cout << (firstCase ? "" : ",") << "\n{\"mode\": \"" << (mode == 0 ? "chain" : "probe") << "\", \"keys\": " << vec(keys) << ", \"puts\": " << vec(puts) << ", \"after\": [";
+                for (size_t i = 0; i < after.size(); i++) std::cout << (i ? "," : "") << after[i];
+                std::cout << "]}";
+                firstCase = false;
+            }
+        }
+    }
+    std::cout << "]";
+
+    // The four solutions on fixed and pseudo-random inputs.
+    std::cout << ",\n\"week11tasks\": {";
+    {
+        unsigned seed = 1103;
+        auto rnd = [&](int m) { seed = seed * 1103515245u + 12345u; return (int)((seed >> 16) % m); };
+        auto vec = [](const std::vector<int> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += (i ? "," : "") + std::to_string(v[i]); return s + "]"; };
+        auto strs = [](const std::vector<std::string> &v) { std::string s = "["; for (size_t i = 0; i < v.size(); i++) s += std::string(i ? "," : "") + "\"" + v[i] + "\""; return s + "]"; };
+
+        std::cout << "\n\"twoSum\": [";
+        for (int t = 0; t < 40; t++)
+        {
+            std::vector<int> nums;
+            int n = rnd(12);
+            for (int i = 0; i < n; i++) nums.push_back(rnd(41) - 20);
+            int target = rnd(4) == 0 ? 1000 : (n >= 2 ? nums[rnd(n)] + nums[rnd(n)] : rnd(10));
+            std::vector<int> copy = nums;
+            std::cout << (t ? "," : "") << "{\"nums\": " << vec(nums) << ", \"target\": " << target << ", \"answer\": " << vec(w11s1::twoSum(copy, target)) << "}";
+        }
+        std::cout << "],\n\"mostCommonWord\": [";
+        {
+            std::vector<std::pair<std::string, std::vector<std::string>>> fixed = {
+                {"Bob hit a ball, the hit BALL flew far after it was hit.", {"hit"}},
+                {"a.", {}},
+                {"Bob. hIt, baLl", {"bob", "hit"}},
+                {"a a b b b", {"b"}},
+                {"b b a a", {}},
+                {"one,two;three!two?one.two", {}},
+                {"x x y", {"x", "y"}},
+            };
+            const char *pool[] = {"ivan", "petar", "ball", "Hit", "a", "BOB", "tree", "hash"};
+            const char *punct[] = {" ", ", ", "! ", "?", ".", ";", "'"};
+            for (int t = 0; t < 25; t++)
+            {
+                std::string p;
+                int n = 1 + rnd(14);
+                for (int i = 0; i < n; i++) p += std::string(pool[rnd(8)]) + punct[rnd(7)];
+                std::vector<std::string> banned;
+                for (int i = rnd(3); i > 0; i--)
+                {
+                    std::string w = pool[rnd(8)];
+                    for (char &c : w) if (c >= 'A' && c <= 'Z') c = c - 'A' + 'a';
+                    banned.push_back(w);
+                }
+                fixed.push_back({p, banned});
+            }
+            for (size_t t = 0; t < fixed.size(); t++)
+            {
+                std::cout << (t ? "," : "") << "{\"paragraph\": \"" << fixed[t].first << "\", \"banned\": " << strs(fixed[t].second) << ", \"answer\": \"" << w11s2::mostCommonWord(fixed[t].first, fixed[t].second) << "\"}";
+            }
+        }
+        std::cout << "],\n\"alien\": [";
+        {
+            std::vector<std::pair<std::vector<std::string>, std::string>> fixed = {
+                {{"hello", "leetcode"}, "hlabcdefgijkmnopqrstuvwxyz"},
+                {{"word", "world", "row"}, "worldabcefghijkmnpqstuvxyz"},
+                {{"apple", "app"}, "abcdefghijklmnopqrstuvwxyz"},
+                {{"app", "apple"}, "abcdefghijklmnopqrstuvwxyz"},
+                {{}, "abcdefghijklmnopqrstuvwxyz"},
+                {{"abc", "abc"}, "abcdefghijklmnopqrstuvwxyz"},
+            };
+            for (int t = 0; t < 30; t++)
+            {
+                std::string order = "abcdefghijklmnopqrstuvwxyz";
+                for (int i = 25; i > 0; i--) std::swap(order[i], order[rnd(i + 1)]);
+                std::vector<std::string> words;
+                int n = rnd(5);
+                for (int i = 0; i < n; i++)
+                {
+                    std::string w;
+                    for (int j = 1 + rnd(4); j > 0; j--) w += (char)('a' + rnd(3));
+                    words.push_back(w);
+                }
+                if (rnd(2) == 0) std::sort(words.begin(), words.end(), [&](const std::string &a, const std::string &b) {
+                    for (size_t i = 0; i < a.size() && i < b.size(); i++) if (a[i] != b[i]) return order.find(a[i]) < order.find(b[i]);
+                    return a.size() < b.size();
+                });
+                fixed.push_back({words, order});
+            }
+            for (size_t t = 0; t < fixed.size(); t++)
+                std::cout << (t ? "," : "") << "{\"words\": " << strs(fixed[t].first) << ", \"order\": \"" << fixed[t].second << "\", \"answer\": " << (w11s3::isAlienSorted(fixed[t].first, fixed[t].second) ? "true" : "false") << "}";
+        }
+        std::cout << "],\n\"nearby\": [";
+        for (int t = 0; t < 40; t++)
+        {
+            std::vector<int> nums;
+            int n = rnd(12);
+            for (int i = 0; i < n; i++) nums.push_back(rnd(6));
+            int k = rnd(5);
+            std::vector<int> copy = nums;
+            std::cout << (t ? "," : "") << "{\"nums\": " << vec(nums) << ", \"k\": " << k << ", \"answer\": " << (w11s4::containsNearbyDuplicate(copy, k) ? "true" : "false") << "}";
+        }
+        std::cout << "],\n\"anagrams\": [";
+        {
+            std::vector<std::vector<std::string>> fixed = {
+                {"eat", "tea", "tan", "ate", "nat", "bat"}, {""}, {"a"}, {}, {"aab", "abb", "bba", "baa"},
+                {"listen", "silent", "enlist", "google", "gogole", "cat"},
+            };
+            for (int t = 0; t < 30; t++)
+            {
+                std::vector<std::string> words;
+                for (int n = rnd(9); n > 0; n--)
+                {
+                    std::string w;
+                    for (int j = rnd(4); j > 0; j--) w += (char)('a' + rnd(3));
+                    words.push_back(w);
+                }
+                fixed.push_back(words);
+            }
+            for (size_t t = 0; t < fixed.size(); t++)
+            {
+                auto groups = w11s5::groupAnagrams(fixed[t]);
+                std::cout << (t ? "," : "") << "{\"words\": " << strs(fixed[t]) << ", \"answer\": [";
+                for (size_t g = 0; g < groups.size(); g++) std::cout << (g ? "," : "") << strs(groups[g]);
+                std::cout << "]}";
+            }
+        }
+        std::cout << "],\n\"longest\": [";
+        {
+            std::vector<std::string> fixed = {"abcabcbb", "bbbbb", "pwwkew", "", " ", "dvdf", "abba", "tmmzuxt", "a b c a"};
+            for (int t = 0; t < 40; t++)
+            {
+                std::string w;
+                for (int n = rnd(14); n > 0; n--) w += (char)('a' + rnd(1 + t % 6));
+                fixed.push_back(w);
+            }
+            for (size_t t = 0; t < fixed.size(); t++)
+                std::cout << (t ? "," : "") << "{\"s\": \"" << fixed[t] << "\", \"answer\": " << w11s6::lengthOfLongestSubstring(fixed[t]) << "}";
+        }
+        std::cout << "],\n\"points\": [";
+        {
+            std::vector<std::vector<std::vector<int>>> fixed = {
+                {{1, 1}, {2, 2}, {3, 3}}, {{1, 1}, {3, 2}, {5, 3}, {4, 1}, {2, 3}, {1, 4}}, {}, {{0, 0}},
+                {{2, 1}, {2, 5}, {2, -3}, {0, 0}}, {{-1, -1}, {0, 0}, {1, 1}, {1, 0}},
+                {{0, 0}, {94911151, 94911150}, {94911152, 94911151}},
+            };
+            for (int t = 0; t < 40; t++)
+            {
+                std::vector<std::vector<int>> pts;
+                int range = 3 + t % 5;
+                for (int n = rnd(10); n > 0; n--)
+                {
+                    std::vector<int> p = {rnd(2 * range + 1) - range, rnd(2 * range + 1) - range};
+                    if (std::find(pts.begin(), pts.end(), p) == pts.end()) pts.push_back(p);
+                }
+                fixed.push_back(pts);
+            }
+            for (size_t t = 0; t < fixed.size(); t++)
+            {
+                std::cout << (t ? "," : "") << "{\"points\": [";
+                for (size_t i = 0; i < fixed[t].size(); i++) std::cout << (i ? "," : "") << vec(fixed[t][i]);
+                std::cout << "], \"answer\": " << w11s7::maxPoints(fixed[t]) << "}";
+            }
+        }
+        std::cout << "]";
+    }
+    std::cout << "}";
 
     std::cout << "\n}\n";
 }

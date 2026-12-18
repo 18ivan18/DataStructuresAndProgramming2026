@@ -7,6 +7,10 @@ import { week06Quiz } from '../data/quizzes/week06';
 import { week07Quiz } from '../data/quizzes/week07';
 import { week09Quiz } from '../data/quizzes/week09';
 import { week10Quiz } from '../data/quizzes/week10';
+import { week11Quiz } from '../data/quizzes/week11';
+import { bitsDiff, hashAll } from './hashfn';
+import { hashFrom, put as hashPut } from './hash';
+import { containsNearbyDuplicate, groupAnagrams, lengthOfLongestSubstring, twoSum } from './week11';
 import { avlFrom, insertTrace as avlInsert, parseKeys as avlKeys } from './avl';
 import { bstFromInsertions } from './bst';
 import { blackHeight, heightOfRb, insertTrace as rbInsert, keysInOrder, levelTokens as rbTokens, rbFrom } from './rb';
@@ -125,6 +129,7 @@ describe.each([
   ['week 7', week07Quiz],
   ['week 9', week09Quiz],
   ['week 10', week10Quiz],
+  ['week 11', week11Quiz],
 ])('the %s quiz', (_name, quiz) => {
   it('gives every task a known skill and at least one part', () => {
     const ids = new Set(quiz.skills.map((s) => s.id));
@@ -632,3 +637,83 @@ describe('the week 10 answers agree with the trees they are about', () => {
     expect(rbTokens(model)).toEqual([...before, '30']);
   });
 });
+
+describe('the week 11 answers agree with the tables they are about', () => {
+  const task = (id: string) => week11Quiz.tasks.find((t) => t.id === id)!;
+  const num = (id: string, index: number): number => {
+    const part = task(id).parts[index];
+    if (part.kind !== 'num') throw new Error(`${id}.${index} is not a number part`);
+    return part.answer;
+  };
+
+  // The paper table: k mod 11, eleven cells, step 1, no resizing.
+  const paper = (keys: number[]) => {
+    const table: (number | null)[] = Array(11).fill(null);
+    const probes: Record<number, number> = {};
+    for (const k of keys) {
+      let i = k % 11;
+      let tries = 1;
+      while (table[i] !== null) {
+        i = (i + 1) % 11;
+        tries++;
+      }
+      table[i] = k;
+      probes[k] = tries;
+    }
+    return { table, probes };
+  };
+  const keys = [22, 1, 13, 11, 24, 33, 18, 42, 31];
+
+  it('about the keys of tasks 4 and 6', () => {
+    expect(lengthOfLongestSubstring('abba')).toBe(num('tasks-keys', 1));
+    expect(groupAnagrams(['tea', 'aab', 'ate', 'abb'])).toEqual([['tea', 'ate'], ['aab'], ['abb']]);
+  });
+
+  it('about the bits of std::hash<int> for 16 and 32', () => {
+    const [x, y] = ['16', '32'].map((t) => hashAll(t).find((r) => r.id === 'int')!);
+    expect(bitsDiff(x.bytes, y.bytes)).toBe(num('fn-props', 1));
+  });
+
+  it('about the chain of bucket 1 and where the table doubles', () => {
+    const md = hashFrom('chain', [1, 5, 9, 13, 2]);
+    expect(md.table[1]).toHaveLength(num('chain-bucket', 0));
+    expect(md.table[1].indexOf(13) + 1).toBe(num('chain-bucket', 1));
+    const full = hashFrom('chain', Array.from({ length: num('chain-bucket', 2) }, (_, i) => i));
+    expect(full.m).toBe(4);
+    hashPut(full, 1000);
+    expect(full.m).toBe(8);
+  });
+
+  it('about the paper table, the search for 44 and the remove of 13', () => {
+    const { table, probes } = paper(keys);
+    expect(table.indexOf(33)).toBe(num('probe-paper', 0));
+    expect(probes[11]).toBe(num('probe-paper', 1));
+    let i = 44 % 11;
+    let looked = 1;
+    while (table[i] !== null) {
+      i = (i + 1) % 11;
+      looked++;
+    }
+    expect(looked).toBe(num('probe-paper', 2));
+    const after = paper(keys.filter((k) => k !== 13)).table;
+    // Re-inserting the cluster after 13 leaves the same table as never inserting 13 here.
+    expect(after.indexOf(33)).toBe(num('probe-delete', 1));
+  });
+
+  it('about the load a probing table of 16 takes before it doubles', () => {
+    const md = hashFrom('probe', Array.from({ length: num('load-thresholds', 0) }, (_, i) => i * 3));
+    expect(md.m).toBe(16);
+    hashPut(md, 1000);
+    expect(md.m).toBe(16);
+    hashPut(md, 1001);
+    expect(md.m).toBe(32);
+    const alpha = 0.5;
+    expect(0.5 * (1 + 1 / (1 - alpha) ** 2)).toBe(num('load-thresholds', 1));
+  });
+
+  it('about the two linear-time tasks', () => {
+    expect(twoSum([3, 3], 6)).toEqual([0, 1]);
+    expect(containsNearbyDuplicate([1, 2, 3, 1, 2, 3], 2) ? 1 : 0).toBe(num('tasks-why', 2));
+  });
+});
+
