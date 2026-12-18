@@ -30,7 +30,7 @@ _Материали, примерен код и задачи от упражне
 |  8. | **Двоично наредено дърво (BST)** | [week08](./week08) | [бележки](https://18ivan18.github.io/DataStructuresAndProgramming2026/week08/) | [тест](https://18ivan18.github.io/DataStructuresAndProgramming2026/week08/quiz/) | [слайдове](https://18ivan18.github.io/DataStructuresAndProgramming2026/week08/slides/) |
 |  9. | **Итератори. Итератор на BST** | [week09](./week09) | [бележки](https://18ivan18.github.io/DataStructuresAndProgramming2026/week09/) | [тест](https://18ivan18.github.io/DataStructuresAndProgramming2026/week09/quiz/) | [слайдове](https://18ivan18.github.io/DataStructuresAndProgramming2026/week09/slides/) |
 | 10. | **Балансирани дървета. AVL и червено-черни** | [week10](./week10) | [бележки](https://18ivan18.github.io/DataStructuresAndProgramming2026/week10/) | [тест](https://18ivan18.github.io/DataStructuresAndProgramming2026/week10/quiz/) | [слайдове](https://18ivan18.github.io/DataStructuresAndProgramming2026/week10/slides/) |
-| 11. | **Хеш таблици** | [week11](./week11) | — | — | — |
+| 11. | **Хеш таблици** | [week11](./week11) | [бележки](https://18ivan18.github.io/DataStructuresAndProgramming2026/week11/) | [тест](https://18ivan18.github.io/DataStructuresAndProgramming2026/week11/quiz/) | [слайдове](https://18ivan18.github.io/DataStructuresAndProgramming2026/week11/slides/) |
 | 12. | **Основно API за графи** | [week12](./week12) | — | — | — |
 | 13. | **Тегловни графи. Най-къс път и минимално покриващо дърво** | [week13](./week13) | — | — | — |
 
